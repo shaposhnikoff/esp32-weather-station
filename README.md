@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/data-Open--Meteo-2C7BE5" alt="Open-Meteo">
 </p>
 
-<p align="center"><b>EN</b> | <a href="README.ru.md">RU</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#configuration">Configuration</a> &nbsp;·&nbsp; <a href="#flashing">Flashing</a> &nbsp;·&nbsp; <a href="docs/deployment.md">Deployment guide</a> &nbsp;·&nbsp; <a href="docs/screenshots/README.md">All screens</a></p>
+<p align="center"><b>EN</b> | <a href="README.ru.md">RU</a> | <a href="README.ua.md">UA</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#configuration">Configuration</a> &nbsp;·&nbsp; <a href="#flashing">Flashing</a> &nbsp;·&nbsp; <a href="docs/deployment.md">Deployment guide</a> &nbsp;·&nbsp; <a href="docs/screenshots/README.md">All screens</a></p>
 
 ![Live Open-Meteo forecast on the shared LVGL interface, 1024 × 600](docs/screenshots/live-1024x600.png)
 

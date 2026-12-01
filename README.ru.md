@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/data-Open--Meteo-2C7BE5" alt="Open-Meteo">
 </p>
 
-<p align="center"><a href="README.md">EN</a> | <b>RU</b> &nbsp;·&nbsp; <a href="#быстрый-старт">Быстрый старт</a> &nbsp;·&nbsp; <a href="#конфигурация">Конфигурация</a> &nbsp;·&nbsp; <a href="#запись-на-плату">Запись на плату</a> &nbsp;·&nbsp; <a href="docs/deployment.md">Инструкция</a> &nbsp;·&nbsp; <a href="docs/screenshots/README.md">Все экраны</a></p>
+<p align="center"><a href="README.md">EN</a> | <b>RU</b> | <a href="README.ua.md">UA</a> &nbsp;·&nbsp; <a href="#быстрый-старт">Быстрый старт</a> &nbsp;·&nbsp; <a href="#конфигурация">Конфигурация</a> &nbsp;·&nbsp; <a href="#запись-на-плату">Запись на плату</a> &nbsp;·&nbsp; <a href="docs/deployment.md">Инструкция</a> &nbsp;·&nbsp; <a href="docs/screenshots/README.md">Все экраны</a></p>
 
 ![Текущая погода Open-Meteo в общем интерфейсе LVGL, 1024 × 600](docs/screenshots/live-1024x600.png)
 

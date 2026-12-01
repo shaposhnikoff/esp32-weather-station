@@ -1,97 +1,103 @@
-# Погодная станция ESP32-S3
+<h1 align="center">ESP32-S3 Weather Station</h1>
 
-Сенсорная погодная станция для Waveshare ESP32-S3 с RGB-экраном **1024 × 600**.
-Получает прогноз Open-Meteo по Wi-Fi и показывает его на русском языке.
-Прошивка и настольный предпросмотр используют один интерфейс LVGL.
+<p align="center"><b>A touchscreen weather station for the Waveshare ESP32-S3 1024 × 600 RGB display.<br>Open-Meteo forecasts over Wi-Fi, an LVGL interface in Russian, and an offline cache.</b></p>
 
-![Текущая погода — общий интерфейс LVGL, 1024 × 600](docs/screenshots/live-1024x600.png)
+<p align="center">
+  <img src="https://img.shields.io/badge/MCU-ESP32--S3-E7352C?logo=espressif&logoColor=white" alt="ESP32-S3">
+  <img src="https://img.shields.io/badge/ESP--IDF-5.4.0-E7352C?logo=espressif&logoColor=white" alt="ESP-IDF 5.4.0">
+  <img src="https://img.shields.io/badge/PlatformIO-espressif32%206.10.0-F5822A?logo=platformio&logoColor=white" alt="PlatformIO espressif32 6.10.0">
+  <img src="https://img.shields.io/badge/LVGL-8.4.0-343839" alt="LVGL 8.4.0">
+  <img src="https://img.shields.io/badge/language-C-A8B9CC?logo=c&logoColor=white" alt="C">
+  <img src="https://img.shields.io/badge/data-Open--Meteo-2C7BE5" alt="Open-Meteo">
+</p>
 
-Скриншот настольного предпросмотра с реальным ответом Open-Meteo, полученным
-20 ноября 2026 года. Это тот же UI, что на устройстве, а не фотография платы.
-Данные на изображении зафиксированы в момент съёмки.
+<p align="center"><b>EN</b> | <a href="README.ru.md">RU</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#configuration">Configuration</a> &nbsp;·&nbsp; <a href="#flashing">Flashing</a> &nbsp;·&nbsp; <a href="docs/deployment.md">Deployment guide</a> &nbsp;·&nbsp; <a href="docs/screenshots/README.md">All screens</a></p>
 
-## Что показывает станция
+![Live Open-Meteo forecast on the shared LVGL interface, 1024 × 600](docs/screenshots/live-1024x600.png)
 
-- Текущую температуру, ощущаемую температуру, влажность и давление.
-- Ближайшие шесть часов и прогноз на пять дней.
-- Вероятность осадков, ветер в карточке часа, минимум и максимум дня.
-- Восход, закат и расчётную фазу Луны.
-- Время последней загрузки, состояние сети и устаревание прогноза.
+<sub>Desktop preview with a real Open-Meteo response captured on 20 November 2026. It is the same UI the board runs, not a photo of the board. The data is frozen at capture time.</sub>
 
-Карточки открываются касанием. Фоновые запросы не выполняются в обработчиках
-интерфейса. При сбое сети остаётся последний корректный прогноз для выбранного
-места. Файл конфигурации редактируется на компьютере; настроек на экране нет.
+## Why this project
 
-## Скриншоты
+- **One UI, two targets.** The firmware and the SDL2 desktop preview build the same LVGL components, fonts and artwork, so the screen can be checked on a computer before flashing.
+- **No secrets in the firmware.** All settings live in one external `config.json` on its own read-only LittleFS partition. There is no built-in password, captive portal or NVS fallback.
+- **Strict configuration.** Every field is required. Wrong types, unknown or duplicate fields, broken JSON and files over 8192 bytes are rejected, and the screen names the bad field.
+- **Works offline.** The last valid forecast is kept in a separate LittleFS cache with a CRC and is used only for the same location. Network failures keep it on screen and retry with a delay.
+- **Network code stays off the UI.** Fetching runs in a background worker and reaches the UI through a bounded queue. HTTPS verifies the certificate and caps the response at 64 KiB.
+- **Tested.** 15 CTest checks cover configuration, parsing, time zones, the moon phase, the cache, retries, controlled network failures and touch navigation at two resolutions. An ASan/UBSan run passed as well.
 
-Дневной и ночной примеры ниже используют фиксированные демонстрационные данные
-и помечены «Демо». В рабочем режиме фикстура не подменяет данные API.
+## What the screen shows
 
-| Дневной пример | Ночной пример |
+- Current temperature, feels-like temperature, humidity and pressure.
+- The next six hours and a five-day forecast.
+- Precipitation probability, wind in the hour card, daily minimum and maximum.
+- Sunrise, sunset and a calculated moon phase.
+- Last update time, network state and forecast staleness.
+
+Hour and day cards open on touch and close with **Назад** (Back) or Escape in the desktop preview. The **Обновить** (Refresh) button never bypasses the 60-second minimum interval. Settings are edited on a computer; there is no settings screen on the device.
+
+## Screenshots
+
+The day and night examples use fixed demo data and carry the «Демо» label. In `weather` mode the demo fixture never replaces API data.
+
+| Day (demo) | Night (demo) |
 | --- | --- |
-| ![Дневной экран, демо](docs/screenshots/day-1024x600.png) | ![Ночной экран, демо](docs/screenshots/night-1024x600.png) |
+| ![Day screen, demo data](docs/screenshots/day-1024x600.png) | ![Night screen, demo data](docs/screenshots/night-1024x600.png) |
+| **Hour card** | **Offline with cached forecast** |
+| ![Hour details card](docs/screenshots/hour-1024x600.png) | ![Real cached forecast while offline](docs/screenshots/cached-offline-1024.png) |
 
-| Карточка часа | Работа без сети с кешем |
+[All screens and how they were captured](docs/screenshots/README.md): day card, configuration errors, first start without network, long-value checks.
+
+## Hardware
+
+| Item | Value |
 | --- | --- |
-| ![Подробности часа](docs/screenshots/hour-1024x600.png) | ![Реальный сохранённый прогноз без сети](docs/screenshots/cached-offline-1024.png) |
-
-[Все экраны и условия съёмки](docs/screenshots/README.md): карточка дня,
-ошибки конфигурации, первый запуск без сети и проверки длинных значений.
-
-## Аппаратная конфигурация
-
-| Параметр | Значение |
-| --- | --- |
-| Профиль по умолчанию | `waveshare-lcd5b` |
+| Default profile | `waveshare-lcd5b` |
 | MCU | ESP32-S3 |
 | Flash / PSRAM | 16 MB / 8 MB octal |
-| Дисплей | RGB565, 1024 × 600, landscape |
-| Touch / расширитель | GT911 / CH422G |
-| Платформа | `espressif32@6.10.0`, ESP-IDF `5.4.0` |
+| Display | RGB565, 1024 × 600, landscape |
+| Touch / IO expander | GT911 / CH422G |
+| Platform | `espressif32@6.10.0`, ESP-IDF `5.4.0` |
 | UI | LVGL `8.4.0`, JetBrains Mono |
-| Файловая система | ESP LittleFS `1.19.1` |
+| File system | ESP LittleFS `1.19.1` |
 
-Разрешение подтверждено регистрами работающей заводской прошивки. В проекте
-есть отдельный профиль `waveshare-lcd5` для **800 × 480** — его тайминги
-не подходят проверенному экрану 1024 × 600.
+The resolution was confirmed from the LCD registers of the running factory firmware. A separate `waveshare-lcd5` profile targets an **800 × 480** panel; its timings do not work on the 1024 × 600 screen.
 
-**Загрузчик записывается с заголовком DIO.** Во время работы он включает QIO.
-Принудительный QIO при записи загрузчика уже приводил к чёрному экрану.
-Пины, тайминги, reset и настройки памяти собраны в
-[переносимом хендофе дисплея](docs/board-handoff.md).
+> [!IMPORTANT]
+> **Write the bootloader with a DIO header.** The bootloader switches to QIO at runtime. Forcing QIO when writing the bootloader caused a black screen and ROM watchdog resets on this board.
 
-## Сборка
+Pins, RGB timings, reset lines and memory settings are in [docs/hardware.md](docs/hardware.md) and the portable [display handoff](docs/board-handoff.md). All board pins and timings live in [`include/board_profile.h`](include/board_profile.h).
 
-Проверенная среда — macOS ARM64 с установленными UV, PlatformIO Core,
-Command Line Tools и SDL2. CMake `3.30.5`, Ninja `1.11.1.3` и Python `3.12`
-для настольной сборки запускаются через UV. Первичная сборка скачивает
-закреплённые зависимости; пароль Wi-Fi для неё не нужен.
+## Quick start
+
+The verified environment is macOS ARM64 with UV, PlatformIO Core, the Xcode Command Line Tools and SDL2. CMake `3.30.5`, Ninja `1.11.1.3` and Python `3.12` for the desktop build run through UV, so they need no separate install. The first build downloads pinned dependencies; it does not need a Wi-Fi password.
 
 ```sh
-git clone git@github.com:shaposhnikoff/esp32-weather-station.git
+xcode-select -p
+brew install uv sdl2
+uv tool install --python 3.12 platformio   # if PlatformIO is not installed yet
+
+git clone https://github.com/shaposhnikoff/esp32-weather-station.git
 cd esp32-weather-station
 
-# Для стандартной установки PlatformIO Core:
+# For a standard PlatformIO Core install:
 export PATH="$HOME/.platformio/penv/bin:$PATH"
 
-make firmware
-make desktop
+make firmware   # PlatformIO build of waveshare-lcd5b
+make desktop    # SDL2 preview, validator and tests
 ```
 
-Результаты:
+Outputs:
 
-- `.pio/build/waveshare-lcd5b/firmware.bin` — приложение для платы.
-- Рядом находятся `bootloader.bin` и `partitions.bin`.
-- `build-desktop/weather-preview` — настольный предпросмотр.
+- `.pio/build/waveshare-lcd5b/firmware.bin`: the board application, with `bootloader.bin` and `partitions.bin` next to it.
+- `build-desktop/weather-preview`: the desktop preview.
+- `build-desktop/weather-config-check`: the configuration validator.
 
-Сборка прошивки идёт с `-j 1`: параллельная сборка SCons в проверенной среде
-ранее работала нестабильно. Локальные сборки и приватные образы в Git не входят.
+The firmware builds with `-j 1` because parallel SCons builds were unstable in the verified environment. The `desktop` target passes `-DCMAKE_PREFIX_PATH=/opt/homebrew` to CMake; other hosts are not verified. Local builds and private images are ignored by Git.
 
-## Конфигурация и первый запуск
+## Configuration
 
-Единственный источник пользовательских настроек — внешний **`config.json`**.
-Пример [config.example.json](config.example.json) задаёт Киев. В файле
-указываются сеть Wi-Fi, локация, часовой пояс, яркость, интервалы и режим.
+The only source of user settings is an external **`config.json`**. The template [config.example.json](config.example.json) is set up for Kyiv. Keep your private copy outside the repository:
 
 ```sh
 install -d -m 700 "$HOME/.local/share/weather-station/config"
@@ -101,40 +107,63 @@ if [ ! -e "$CONFIG" ]; then
 fi
 chmod 600 "$CONFIG"
 
-# Отредактируй файл, затем проверь его:
+# Edit the file, then check it (secret values are not printed):
 ./build-desktop/weather-config-check "$CONFIG"
 ```
 
-Все поля обязательны. Неверные типы, неизвестные поля и повреждённый JSON
-отклоняются. Изменения применяются после перезапуска без пересборки.
+| Field | Value |
+| --- | --- |
+| `schema_version` | `1` |
+| `mode` | `weather`, `demo` or `diagnostics` |
+| `wifi.ssid` | 2.4 GHz Wi-Fi network name, up to 32 bytes |
+| `wifi.password` | 8 to 63 bytes, 64 hex characters, or an empty string for an open network |
+| `wifi.ntp_server` | Time server, for example `pool.ntp.org` |
+| `location.name` | Name shown on screen |
+| `location.latitude`, `location.longitude` | Coordinates in degrees |
+| `location.timezone` | IANA time zone for the weather API, for example `Europe/Kyiv` |
+| `location.posix_timezone` | Matching POSIX rule with DST, for example `EET-2EEST,M3.5.0/3,M10.5.0/4` |
+| `display.brightness` | `0` to `100`; `0` turns the backlight off, values in between use software dimming |
+| `display.large_text` | `true` or `false` |
+| `weather.update_seconds` | Update interval, `60` to `86400` |
+| `weather.request_timeout_ms` | HTTPS timeout, `1000` to `60000` |
+| `weather.stale_after_seconds` | Staleness threshold, from the update interval up to `604800` |
+| `weather.cache_write_seconds` | Minimum cache write interval, `60` to `86400` |
 
-Режимы:
+All fields are required and JSON comments are not allowed. Changes apply after a restart, without rebuilding.
 
-- `weather` — реальная погода; на плате подключается настроенная сеть Wi-Fi.
-- `demo` — явно помеченная фикстура, без сети и записи в рабочий кеш.
-- `diagnostics` — проверка дисплея и координат касания.
+Modes:
 
-На компьютере используется подключение к интернету самой ОС:
+- `weather`: real weather; the board joins the configured Wi-Fi network.
+- `demo`: a clearly labelled fixture, with no network access and no writes to the cache.
+- `diagnostics`: display and touch coordinate check.
+
+On a computer the preview uses the host's own internet connection:
 
 ```sh
 ./build-desktop/weather-preview --config "$CONFIG"
 ./build-desktop/weather-preview --config "$CONFIG" --screenshot weather.bmp
 ```
 
-Без файла или при ошибке обязательного поля UI предлагает исправить внешний
-файл. В прошивке нет встроенного пароля, captive portal и резервных настроек
-в NVS. Не добавляй настоящий файл и его Flash-образ в репозиторий.
+If the file is missing or a required field is wrong, the UI asks you to fix the external file. Never commit a real `config.json` or a flash image made from it: they contain the Wi-Fi password. Both are already in `.gitignore`.
 
-## Запись на плату
+## Flashing
 
-В [пошаговой инструкции](docs/deployment.md) описаны:
+The full procedure, with variable setup and recovery steps, is in [docs/deployment.md](docs/deployment.md). It covers:
 
-1. Первоначальная запись согласованного комплекта загрузчика, таблицы и приложения.
-2. Размещение всего `config.json` в отдельном разделе LittleFS.
-3. Обновление одного приложения с сохранением настроек и кеша.
-4. Проверка serial-лога и восстановление после неудачной записи.
+1. The first write of a matching bootloader, partition table and application from one build.
+2. Writing the whole `config.json` to its own LittleFS partition.
+3. Updating only the application while keeping settings and cache.
+4. Checking the serial log and recovering from a failed write.
 
-Помощник для загрузки конфигурации на проверенной установке PlatformIO:
+| File | Purpose | Address |
+| --- | --- | --- |
+| `.pio/build/waveshare-lcd5b/bootloader.bin` | Bootloader | `0x0` |
+| `.pio/build/waveshare-lcd5b/partitions.bin` | Partition table | `0x8000` |
+| `.pio/build/waveshare-lcd5b/firmware.bin` | Application (6 MiB slot) | `0x10000` |
+| `config` partition | LittleFS, `/config/config.json`, read-only in firmware | `0x610000` |
+| `cache` partition | LittleFS, last valid forecast | `0x710000` |
+
+Upload the configuration with the helper and watch the log:
 
 ```sh
 pio device list
@@ -142,50 +171,73 @@ sh tools/provision-config.sh "$CONFIG" /dev/cu.usbmodemXXXX
 pio device monitor --port /dev/cu.usbmodemXXXX --baud 115200
 ```
 
-Он рассчитан на Python в `$PLATFORMIO_CORE_DIR/penv/bin/python`.
-Для другой установки выбор интерпретатора и ручная запись описаны в инструкции.
-При переходе с другого проекта нужна совместимая таблица разделов:
-одного `firmware.bin` может быть недостаточно.
+The helper expects Python at `$PLATFORMIO_CORE_DIR/penv/bin/python`. For other installs, the guide explains how to pick the interpreter and write the image by hand. When the board last ran a different project, a compatible partition table is needed: `firmware.bin` alone may not be enough.
 
-## Проверки и статус
+A normal boot log contains:
+
+```text
+mode:DIO
+Found 8MB PSRAM device
+Weather UI ready: ... panel=1024x600 mode=0
+Wi-Fi connected; IP acquired
+LIVE weather received: HTTP 200, temperature ... C, hours=120
+```
+
+### Troubleshooting
+
+- **Port busy:** close the serial monitor and anything else holding the USB port.
+- **esptool cannot connect:** hold BOOT, press and release RESET, release BOOT and retry. If the link is unstable, use `--baud 115200`.
+- **Black screen and ROM watchdog resets:** check the `waveshare-lcd5b` profile and rewrite the bootloader with DIO using the first-write command.
+- **`config.json` error:** fix the field reported by `weather-config-check` and upload the whole file again.
+- **`partition "config" could not be found`:** the partition table lacks the entry. Restore the bootloader, table and application from one build, then upload the JSON.
+- **No Wi-Fi:** check the network name, password and that the network is 2.4 GHz, then upload the configuration again.
+- **Wi-Fi works but HTTPS fails:** check access to NTP, DNS and Open-Meteo.
+
+## How it works
+
+On boot the firmware mounts the read-only config partition and validates the whole `config.json`. With a valid file it applies the time zone, brings up the CH422G expander, LCD and GT911, allocates the RGB565 frame buffer in PSRAM and starts LVGL. The 800 × 480 layout is scaled to 1000 × 600 and centred on the 1024 × 600 panel.
+
+In `weather` mode the UI first shows the location-matched cache. A background worker connects to Wi-Fi, syncs the clock over NTP for certificate checks, fetches Open-Meteo over verified HTTPS, validates the response, saves the cache atomically at the configured interval and passes a copied snapshot to the UI through a bounded queue. On failure the last snapshot stays and a retry is scheduled.
+
+Mermaid diagrams: [station runtime](docs/diagrams/station-flow.md), [weather data](docs/diagrams/weather-data-flow.md), [UI](docs/diagrams/weather-ui-flow.md).
+
+## Testing and status
 
 ```sh
 uv tool run --python 3.12 --from cmake==3.30.5 \
   --with ninja==1.11.1.3 ctest --test-dir build-desktop --output-on-failure
 ```
 
-15 автоматических проверок охватывают конфигурацию, разбор данных, часовые пояса,
-Луну, кеш, повторы запросов, контролируемые сетевые сбои и навигацию на двух
-разрешениях. Выполнена также проверка с ASan/UBSan. Сетевые тесты подменяют
-транспорт; они не эмулируют радиомодуль ESP32.
+The 15 registered tests are: five network worker scenarios, six weather data groups (fixture, incomplete, malformed, time, policy, cache), the configuration validator, the UI at 800 × 480 and 1024 × 600, and an LVGL configuration guard. Network tests replace only the libcurl transport; they do not emulate the ESP32 radio.
 
-Финальная сборка записана на плату: проверены хеши образов, DIO boot,
-8 MB PSRAM, подключение Wi-Fi и HTTP 200 от Open-Meteo. Пользователь ранее
-подтвердил видимый погодный экран. Длительная стабильность, калибровка касаний
-по всем углам и перебои радиосвязи под нагрузкой отдельно не подтверждены.
+The final build was written to the board: image hashes, DIO boot, 8 MB PSRAM, Wi-Fi and HTTP 200 from Open-Meteo were checked, and the owner confirmed the weather screen. Long-term stability, touch calibration at all four corners and radio drop-outs under load are not verified yet.
 
-OTA пока **не реализовано**. Обновление по Wi-Fi с двумя слотами и откатом
-добавлено в [будущие задачи](tasks/todo.md).
+OTA updates are **not implemented**. Dual-slot Wi-Fi OTA with rollback is listed in [tasks/todo.md](tasks/todo.md). Detailed build results are in [docs/release.md](docs/release.md).
 
-## Структура проекта и документация
+## Project layout
 
-| Путь | Содержимое |
+| Path | Contents |
 | --- | --- |
-| `firmware/main/`, `include/` | Запуск ESP32, драйверы и профиль платы |
-| `components/weather_data/` | Модель, Open-Meteo, время, кеш и повторы |
-| `components/weather_app/` | Проверка единого файла конфигурации |
-| `components/weather_ui/`, `assets/` | Общий UI, иконки, шрифты и пейзажи |
-| `desktop/`, `fixtures/`, `tests/` | SDL-предпросмотр и проверки |
-| [deployment.md](docs/deployment.md) | Сборка, настройка, запись и восстановление |
-| [board-handoff.md](docs/board-handoff.md) | Параметры рабочего дисплея для другого проекта |
-| [station-flow.md](docs/diagrams/station-flow.md) | Mermaid-схема работы станции |
-| [release.md](docs/release.md) | Подробные результаты сборок и ограничения |
-| [handoff.md](docs/handoff.md) | История разработки и передачи этапов |
+| `firmware/main/`, `include/` | ESP32 startup, drivers and board profile |
+| `components/weather_data/` | Data model, Open-Meteo parsing, time, cache and retry policy |
+| `components/weather_app/` | Validation of the single configuration file |
+| `components/weather_ui/`, `assets/` | Shared UI, icons, fonts and landscapes |
+| `desktop/`, `fixtures/`, `tests/` | SDL2 preview, demo data and tests |
+| `tools/` | Config validator, provisioning helper, asset generators |
 
-## Данные и ресурсы
+| Document | Contents |
+| --- | --- |
+| [deployment.md](docs/deployment.md) | Build, configuration, flashing and recovery |
+| [hardware.md](docs/hardware.md) | Board profile, pins, timings and memory |
+| [board-handoff.md](docs/board-handoff.md) | Working display settings for reuse in another project |
+| [weather-data.md](docs/weather-data.md) | Weather data contract |
+| [release.md](docs/release.md) | Detailed build results and limits |
+| [acceptance.md](docs/acceptance.md) | Acceptance evidence |
+| [handoff.md](docs/handoff.md) | Development history and stage handoffs |
+| [DESIGN.md](DESIGN.md) | Layout, colour tokens and interaction rules |
 
-Погодные данные предоставляет **Open-Meteo**; атрибуция отображается в «О данных».
-Фаза Луны рассчитывается по методу SunCalc. Пейзажи и погодные иконки созданы
-для проекта; шрифт JetBrains Mono распространяется по SIL OFL.
-Подробности и тексты сторонних лицензий:
-[third-party-licenses.md](docs/third-party-licenses.md), [assets/README.md](assets/README.md).
+## Data, assets and license
+
+Weather data comes from **Open-Meteo**; the attribution is shown on the «О данных» (About data) screen. The moon phase uses the SunCalc method. The landscapes and weather icons were made for this project. JetBrains Mono is distributed under the SIL OFL. Details and third-party license texts: [third-party-licenses.md](docs/third-party-licenses.md), [assets/README.md](assets/README.md).
+
+The repository does not include a license file for the project's own code yet.

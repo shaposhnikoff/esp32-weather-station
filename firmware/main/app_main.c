@@ -11,7 +11,10 @@
 #include "freertos/task.h"
 #include "demo_fixture.h"
 #include "weather_network.h"
+#include "weather_capture.h"
+#include "weather_config.h"
 #include "esp_littlefs.h"
+#include "esp_partition.h"
 
 static weather_snapshot_t demo_snapshot;
 static weather_result_t incoming;
@@ -20,8 +23,10 @@ static weather_config_t config;
 static void flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *colors)
 {
     esp_lcd_panel_handle_t panel = driver->user_data;
+    weather_capture_lock();
     ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, area->x1, area->y1,
         area->x2 + 1, area->y2 + 1, colors));
+    weather_capture_unlock();
     lv_disp_flush_ready(driver);
 }
 
@@ -44,15 +49,40 @@ static void tick(void *argument)
     lv_tick_inc(2);
 }
 
+#if WEATHER_WEB_BUILD
+/* Reads the raw config.json that the web flasher writes straight into the
+ * "config" partition, instead of mounting a LittleFS image. */
+static bool load_web_config(weather_config_t *config, char error_field[80])
+{
+    const esp_partition_t *partition =
+        esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "config");
+    if (partition == NULL) {
+        snprintf(error_field, 80, "partition");
+        return false;
+    }
+    static uint8_t blob[8193];
+    if (esp_partition_read(partition, 0, blob, sizeof(blob) - 1) != ESP_OK) {
+        snprintf(error_field, 80, "read");
+        return false;
+    }
+    blob[sizeof(blob) - 1] = '\0';
+    return weather_config_parse((const char *)blob, config, error_field);
+}
+#endif
+
 void app_main(void)
 {
     char config_error[80] = "file";
+#if WEATHER_WEB_BUILD
+    const bool configured = load_web_config(&config, config_error);
+#else
     const esp_vfs_littlefs_conf_t config_fs = {
         .base_path = "/config", .partition_label = "config",
         .read_only = true, .format_if_mount_failed = false,
     };
     const bool configured = esp_vfs_littlefs_register(&config_fs) == ESP_OK &&
         weather_config_load("/config/config.json", &config, config_error);
+#endif
     bool valid_config = configured && weather_timezone_apply(&config.location);
     if (!valid_config) ESP_LOGE("weather", "Invalid external config.json: %s", config_error);
     esp_lcd_panel_handle_t panel;
@@ -109,6 +139,9 @@ void app_main(void)
         };
         ESP_ERROR_CHECK(esp_vfs_littlefs_register(&cache_fs));
         weather_network_start(&config);
+        const esp_err_t capture_error = weather_capture_server_start(panel);
+        if (capture_error != ESP_OK)
+            ESP_LOGW("weather", "Screenshot server unavailable: %s", esp_err_to_name(capture_error));
     }
     ESP_LOGI("weather", "Weather UI ready: %s panel=%dx%d mode=%d",
         BOARD_PROFILE_NAME, BOARD_WIDTH, BOARD_HEIGHT, valid_config ? (int)config.mode : -1);

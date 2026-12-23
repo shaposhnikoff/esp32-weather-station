@@ -2,7 +2,7 @@ CMAKE = uv tool run --python 3.12 --from cmake==3.30.5 --with ninja==1.11.1.3 cm
 PIO ?= pio
 BOARD ?= waveshare-lcd5b
 
-.PHONY: firmware desktop preview clean-firmware
+.PHONY: firmware desktop preview clean-firmware web web-firmware web-site web-serve test-web
 
 firmware:
 	$(PIO) run -e $(BOARD) -j 1
@@ -16,3 +16,18 @@ preview: desktop
 
 clean-firmware:
 	$(PIO) run -e $(BOARD) -t clean
+
+web: web-firmware web-site
+# The web build reads a raw config.json from the config partition (no LittleFS).
+web-firmware:
+	$(PIO) run -e web-flasher -j 1
+
+web/node_modules: web/package-lock.json
+	cd web && npm ci --no-audit --no-fund
+	touch web/node_modules
+web-site: web/node_modules
+	cd web && node build.mjs
+test-web: web/node_modules
+	cd web && npm test
+web-serve:
+	python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web

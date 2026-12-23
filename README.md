@@ -193,6 +193,26 @@ LIVE weather received: HTTP 200, temperature ... C, hours=120
 - **No Wi-Fi:** check the network name, password and that the network is 2.4 GHz, then upload the configuration again.
 - **Wi-Fi works but HTTPS fails:** check access to NTP, DNS and Open-Meteo.
 
+## Flash from the browser
+
+Open [https://shaposhnikoff.github.io/esp32-weather-station/](https://shaposhnikoff.github.io/esp32-weather-station/)
+in Chrome or Edge on a computer, connect the board over USB, fill in the Wi-Fi
+and station settings and press the button. Nothing needs to be installed.
+
+The settings go from the page straight to the board, into the `config` partition
+as a plain `config.json`. They are not sent anywhere, and the published firmware
+contains no passwords. Anyone with physical access to the board can read them
+from its flash.
+
+The page configures Wi-Fi, the location and timezone, brightness and the weather
+polling intervals. It is built by GitHub Actions on every push to `main` and is
+published after Pages is turned on once: **Settings → Pages → Source:
+GitHub Actions**. Every build also has a `web-flasher` artifact with the same
+page.
+
+To build the page yourself, run `make web` and `make web-serve` (needs
+PlatformIO and Node.js 22).
+
 ## How it works
 
 On boot the firmware mounts the read-only config partition and validates the whole `config.json`. With a valid file it applies the time zone, brings up the CH422G expander, LCD and GT911, allocates the RGB565 frame buffer in PSRAM and starts LVGL. The 800 × 480 layout is scaled to 1000 × 600 and centred on the 1024 × 600 panel.

@@ -11,7 +11,6 @@
 #include "freertos/task.h"
 #include "demo_fixture.h"
 #include "weather_network.h"
-#include "weather_capture.h"
 #include "weather_config.h"
 #include "esp_littlefs.h"
 #include "esp_partition.h"
@@ -23,10 +22,8 @@ static weather_config_t config;
 static void flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *colors)
 {
     esp_lcd_panel_handle_t panel = driver->user_data;
-    weather_capture_lock();
     ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, area->x1, area->y1,
         area->x2 + 1, area->y2 + 1, colors));
-    weather_capture_unlock();
     lv_disp_flush_ready(driver);
 }
 
@@ -139,9 +136,6 @@ void app_main(void)
         };
         ESP_ERROR_CHECK(esp_vfs_littlefs_register(&cache_fs));
         weather_network_start(&config);
-        const esp_err_t capture_error = weather_capture_server_start(panel);
-        if (capture_error != ESP_OK)
-            ESP_LOGW("weather", "Screenshot server unavailable: %s", esp_err_to_name(capture_error));
     }
     ESP_LOGI("weather", "Weather UI ready: %s panel=%dx%d mode=%d",
         BOARD_PROFILE_NAME, BOARD_WIDTH, BOARD_HEIGHT, valid_config ? (int)config.mode : -1);
